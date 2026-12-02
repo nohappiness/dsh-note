@@ -206,7 +206,7 @@ docs/             长文文档
 - 联动 action：`answer` / `saveAnswer` / `links` / `prepareReference` / `recordReference`
 - 设置 action：`set-root`，通过 `configEditor` 写回 `rootDir`；先回包，再让插件重载。
 
-路由仅接受本机回环请求并做同源校验。`list` 返回 `folders` 以及每篇笔记的 `sources` / `revision`；`saveAnswer` 追加时要求匹配的 `expectedRevision`。`create` 可传相对库目录的 `folder`；`createFolder` 接收 `name` 和可选 `parent`。
+路由沿用 Host 的准入：路由保持默认的「必须已认证」，由 DSH 的连接栅栏限定回环、监听绑定地址与 `--trusted-host` 声明的 authority；插件不再自行要求回环。`list` 返回 `folders` 以及每篇笔记的 `sources` / `revision`；`saveAnswer` 追加时要求匹配的 `expectedRevision`。`create` 可传相对库目录的 `folder`；`createFolder` 接收 `name` 和可选 `parent`。
 
 ### Host 依赖
 

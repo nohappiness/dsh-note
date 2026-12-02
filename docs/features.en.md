@@ -188,7 +188,7 @@ docs/             long-form documentation
 - integration actions: `answer` / `saveAnswer` / `links` / `prepareReference` / `recordReference`
 - settings action: `set-root`, which persists `rootDir` through `configEditor`; it answers first and only then lets the plugin reload.
 
-Routes accept loopback requests only and check same-origin. `list` returns `folders` plus each note's `sources` / `revision`; appending with `saveAnswer` requires the matching `expectedRevision`. `create` accepts a vault-relative `folder`, and `createFolder` takes `name` plus an optional `parent`.
+Routes rely on the Host's admission: the route keeps the default authenticated rule, and DSH's connection fence limits callers to loopback, the bound address and the authorities named by `--trusted-host`. `list` returns `folders` plus each note's `sources` / `revision`; appending with `saveAnswer` requires the matching `expectedRevision`. `create` accepts a vault-relative `folder`, and `createFolder` takes `name` plus an optional `parent`.
 
 ### Host dependencies
 

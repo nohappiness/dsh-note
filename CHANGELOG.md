@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 面板 API 不再自行要求回环来源。此前只放行回环请求，一旦 `dsh web --host` 绑定局域网地址或部署在反向代理之后，右侧栏与设置页的所有请求都会得到 `读取笔记失败 · forbidden: loopback-only`；现在沿用宿主路由默认的「必须已认证」与 Connection 的 Host/Origin 栅栏。
+- `integration.test.js` 增加反向代理与局域网来源两种形态的回归用例。
+
 ## 0.2.0 — 2026-11-17
 
 笔记与对话之间的出入口重做了一轮，全部按 Harness 自己的界面语言来。

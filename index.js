@@ -81,29 +81,6 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Loopback-only + same-origin check for every route. */
-function isLoopbackRequest(request) {
-  const address = request.socket.remoteAddress
-  if (address !== '127.0.0.1' && address !== '::1' && address !== '::ffff:127.0.0.1') return false
-  const host = request.headers.host
-  if (typeof host !== 'string') return false
-  let hostUrl
-  try {
-    hostUrl = new URL('http://' + host)
-  } catch {
-    return false
-  }
-  if (hostUrl.hostname !== '127.0.0.1' && hostUrl.hostname !== 'localhost' && hostUrl.hostname !== '[::1]') return false
-  if (request.headers['sec-fetch-site'] === 'cross-site') return false
-  const origin = request.headers.origin
-  if (origin === undefined) return true
-  try {
-    return new URL(origin).host === hostUrl.host
-  } catch {
-    return false
-  }
-}
-
 /** Write a JSON response. */
 function writeJson(res, status, body) {
   res.writeHead(status, {
@@ -759,12 +736,17 @@ function buildTools(ctx, root) {
   ]
 }
 
-/** One route handling every action of the page API. */
+/**
+ * One route handling every action of the page API.
+ *
+ * Admission belongs to the Host: the route keeps the default `auth: 'required'`,
+ * so an unauthenticated request is refused before it reaches this function, and
+ * Connection's fence accepts only loopback, the bound address and each
+ * `--trusted-host` authority. An extra loopback-only check here used to reject
+ * every call as soon as `dsh web` bound a LAN address or sat behind a reverse
+ * proxy: the panel then showed `读取笔记失败 · forbidden: loopback-only`.
+ */
 async function handleApi(ctx, root, req, res) {
-  if (!isLoopbackRequest(req)) {
-    writeJson(res, 403, { ok: false, error: 'forbidden: loopback-only' })
-    return
-  }
   let action = ''
   let payload = {}
   if (req.method === 'GET') {

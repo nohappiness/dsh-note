@@ -34,13 +34,29 @@ async function setup(t) {
     tools: { register(tool) { tools.set(tool.name, tool); return () => {} } },
     webServer: { register(route) { handler = route.handler; return () => {} } },
   }, { rootDir: root })
-  const api = (action, payload = {}) => new Promise((resolve, reject) => {
+  const api = (action, payload = {}, meta = {}) => new Promise((resolve, reject) => {
     const req = Readable.from([Buffer.from(JSON.stringify({ action, ...payload }))])
-    req.method = 'POST'; req.headers = { host: 'localhost' }; req.socket = { remoteAddress: '127.0.0.1' }
+    req.method = 'POST'
+    req.headers = { host: meta.host ?? 'localhost', ...(meta.origin === undefined ? {} : { origin: meta.origin }) }
+    req.socket = { remoteAddress: meta.remoteAddress ?? '127.0.0.1' }
     handler(req, { writeHead() {}, end(json) { try { resolve(JSON.parse(json)) } catch (error) { reject(error) } } })
   })
   return { root, api, tools }
 }
+
+test('panel API answers a browser behind a reverse proxy or a LAN bind', async (t) => {
+  const { api } = await setup(t)
+  // Host admission already limits callers to loopback, the bound address and the
+  // trusted authorities; the plugin must not re-gate the request on loopback.
+  const proxied = await api('list', {}, {
+    host: 'chat.example.com', remoteAddress: '192.168.168.226', origin: 'https://chat.example.com',
+  })
+  assert.equal(proxied.ok, true)
+  const lan = await api('list', {}, {
+    host: '192.168.168.226:3080', remoteAddress: '192.168.168.50', origin: 'http://192.168.168.226:3080',
+  })
+  assert.equal(lan.ok, true)
+})
 
 test('durable answer lookup excludes reasoning and tools, even with no live session', async (t) => {
   const { api } = await setup(t)
